@@ -1,0 +1,290 @@
+# =========================================================
+# CYBERSHIELD ADVANCED v2.0
+# Added Features:
+# 1. Copy Encrypted Message
+# 2. Copy Decrypted Message
+# 3. Save Encrypted File
+# 4. Save Decrypted File
+# 5. Password Protection
+# 6. Wrong Password Alert
+# 7. Character Counter
+# 8. Reset System
+# =========================================================
+
+import tkinter as tk
+from tkinter import messagebox, scrolledtext, filedialog
+import string
+
+# =========================================================
+# Global Variables
+# =========================================================
+saved_password = ""
+
+# =========================================================
+# Caesar Cipher
+# =========================================================
+def encrypt_message(message, shift):
+    result = ""
+
+    for char in message:
+        if char.isalpha():
+            alphabet = string.ascii_uppercase if char.isupper() else string.ascii_lowercase
+            index = alphabet.index(char)
+            new_index = (index + shift) % 26
+            result += alphabet[new_index]
+        else:
+            result += char
+
+    return result
+
+
+def decrypt_message(message, shift):
+    return encrypt_message(message, -shift)
+
+
+# =========================================================
+# Encrypt
+# =========================================================
+def encrypt():
+    global saved_password
+
+    message = sender_input.get("1.0", tk.END).strip()
+    password = password_entry.get().strip()
+
+    if message == "":
+        messagebox.showwarning("Warning", "Please enter a message.")
+        return
+
+    if password == "":
+        messagebox.showwarning("Warning", "Set a password first.")
+        return
+
+    try:
+        shift = int(shift_entry.get())
+    except:
+        messagebox.showerror("Error", "Enter valid shift key.")
+        return
+
+    encrypted = encrypt_message(message, shift)
+
+    sender_output.delete("1.0", tk.END)
+    sender_output.insert(tk.END, encrypted)
+
+    saved_password = password
+
+    char_count_label.config(
+        text=f"Characters: {len(message)} | Encrypted: {len(encrypted)}"
+    )
+
+
+# =========================================================
+# Decrypt
+# =========================================================
+def decrypt():
+    encrypted_message = receiver_input.get("1.0", tk.END).strip()
+    entered_password = receiver_password_entry.get().strip()
+
+    if encrypted_message == "":
+        messagebox.showwarning("Warning", "Paste encrypted message.")
+        return
+
+    if entered_password != saved_password:
+        messagebox.showerror("ACCESS DENIED", "Wrong Password!")
+        return
+
+    try:
+        shift = int(shift_entry.get())
+    except:
+        messagebox.showerror("Error", "Enter valid shift key.")
+        return
+
+    decrypted = decrypt_message(encrypted_message, shift)
+
+    receiver_output.delete("1.0", tk.END)
+    receiver_output.insert(tk.END, decrypted)
+
+
+# =========================================================
+# Copy Functions
+# =========================================================
+def copy_encrypted():
+    root.clipboard_clear()
+    root.clipboard_append(sender_output.get("1.0", tk.END).strip())
+    messagebox.showinfo("Copied", "Encrypted message copied!")
+
+
+def copy_decrypted():
+    root.clipboard_clear()
+    root.clipboard_append(receiver_output.get("1.0", tk.END).strip())
+    messagebox.showinfo("Copied", "Decrypted message copied!")
+
+
+# =========================================================
+# Save Functions
+# =========================================================
+def save_encrypted():
+    content = sender_output.get("1.0", tk.END).strip()
+
+    if content == "":
+        messagebox.showwarning("Warning", "No encrypted message.")
+        return
+
+    file = filedialog.asksaveasfilename(defaultextension=".txt")
+
+    if file:
+        with open(file, "w") as f:
+            f.write(content)
+
+        messagebox.showinfo("Saved", "Encrypted file saved successfully!")
+
+
+def save_decrypted():
+    content = receiver_output.get("1.0", tk.END).strip()
+
+    if content == "":
+        messagebox.showwarning("Warning", "No decrypted message.")
+        return
+
+    file = filedialog.asksaveasfilename(defaultextension=".txt")
+
+    if file:
+        with open(file, "w") as f:
+            f.write(content)
+
+        messagebox.showinfo("Saved", "Decrypted file saved successfully!")
+
+
+# =========================================================
+# Reset
+# =========================================================
+def clear_all():
+    sender_input.delete("1.0", tk.END)
+    sender_output.delete("1.0", tk.END)
+    receiver_input.delete("1.0", tk.END)
+    receiver_output.delete("1.0", tk.END)
+
+    password_entry.delete(0, tk.END)
+    receiver_password_entry.delete(0, tk.END)
+
+    char_count_label.config(text="Characters: 0")
+
+
+# =========================================================
+# Main Window
+# =========================================================
+root = tk.Tk()
+root.title("CyberShield Advanced Encryption Tool")
+root.geometry("1400x900")
+root.config(bg="#0d1117")
+
+# =========================================================
+# Header
+# =========================================================
+title = tk.Label(
+    root,
+    text="🔐 CYBERSHIELD ADVANCED ENCRYPTION TOOL",
+    font=("Helvetica", 24, "bold"),
+    bg="#0d1117",
+    fg="#00ffcc"
+)
+title.pack(pady=20)
+
+# =========================================================
+# Shift + Password
+# =========================================================
+top_frame = tk.Frame(root, bg="#0d1117")
+top_frame.pack()
+
+tk.Label(top_frame, text="Shift Key:", fg="white", bg="#0d1117").grid(row=0, column=0, padx=10)
+shift_entry = tk.Entry(top_frame, width=10)
+shift_entry.insert(0, "3")
+shift_entry.grid(row=0, column=1)
+
+tk.Label(top_frame, text="Set Password:", fg="white", bg="#0d1117").grid(row=0, column=2, padx=10)
+password_entry = tk.Entry(top_frame, show="*", width=15)
+password_entry.grid(row=0, column=3)
+
+# =========================================================
+# Main Panels
+# =========================================================
+main_frame = tk.Frame(root, bg="#0d1117")
+main_frame.pack(fill="both", expand=True, pady=20)
+
+# ---------------- Sender ----------------
+sender_frame = tk.Frame(main_frame, bg="#161b22", bd=3, relief="ridge")
+sender_frame.pack(side="left", fill="both", expand=True, padx=15)
+
+tk.Label(sender_frame, text="📤 ENCRYPT", font=("Helvetica", 18, "bold"),
+         bg="#161b22", fg="#58a6ff").pack(pady=10)
+
+sender_input = scrolledtext.ScrolledText(sender_frame, width=50, height=8,
+                                         bg="black", fg="white", font=("Consolas", 12))
+sender_input.pack(pady=10)
+
+tk.Button(sender_frame, text="Encrypt", command=encrypt,
+          bg="green", fg="white", width=20).pack()
+
+sender_output = scrolledtext.ScrolledText(sender_frame, width=50, height=8,
+                                          bg="black", fg="lime", font=("Consolas", 12))
+sender_output.pack(pady=10)
+
+tk.Button(sender_frame, text="Copy Encrypted", command=copy_encrypted,
+          bg="orange", fg="white").pack(pady=3)
+
+tk.Button(sender_frame, text="Save Encrypted", command=save_encrypted,
+          bg="purple", fg="white").pack(pady=3)
+
+# ---------------- Receiver ----------------
+receiver_frame = tk.Frame(main_frame, bg="#161b22", bd=3, relief="ridge")
+receiver_frame.pack(side="right", fill="both", expand=True, padx=15)
+
+tk.Label(receiver_frame, text="📥 DECRYPT", font=("Helvetica", 18, "bold"),
+         bg="#161b22", fg="#ff4da6").pack(pady=10)
+
+receiver_input = scrolledtext.ScrolledText(receiver_frame, width=50, height=8,
+                                           bg="black", fg="white", font=("Consolas", 12))
+receiver_input.pack(pady=10)
+
+tk.Label(receiver_frame, text="Enter Password:", bg="#161b22", fg="white").pack()
+receiver_password_entry = tk.Entry(receiver_frame, show="*", width=20)
+receiver_password_entry.pack(pady=5)
+
+tk.Button(receiver_frame, text="Decrypt", command=decrypt,
+          bg="blue", fg="white", width=20).pack()
+
+receiver_output = scrolledtext.ScrolledText(receiver_frame, width=50, height=8,
+                                            bg="black", fg="cyan", font=("Consolas", 12))
+receiver_output.pack(pady=10)
+
+tk.Button(receiver_frame, text="Copy Decrypted", command=copy_decrypted,
+          bg="orange", fg="white").pack(pady=3)
+
+tk.Button(receiver_frame, text="Save Decrypted", command=save_decrypted,
+          bg="purple", fg="white").pack(pady=3)
+
+# =========================================================
+# Bottom
+# =========================================================
+char_count_label = tk.Label(
+    root,
+    text="Characters: 0",
+    font=("Helvetica", 12),
+    bg="#0d1117",
+    fg="white"
+)
+char_count_label.pack()
+
+tk.Button(
+    root,
+    text="♻ Reset System",
+    command=clear_all,
+    bg="red",
+    fg="white",
+    font=("Helvetica", 12, "bold"),
+    width=20
+).pack(pady=15)
+
+# =========================================================
+# Run
+# =========================================================
+root.mainloop()
